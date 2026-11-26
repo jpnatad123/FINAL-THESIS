@@ -2,61 +2,281 @@
 require_once __DIR__ . '/config.php';
 if (!isLoggedIn()) redirect('/signin.php?error=Please+sign+in');
 
+function listing_image_src($path) { return assetUrl($path); }
+
 $data = loadData();
+$meEmail = currentUser()['email'] ?? '';
+$meEmailLower = strtolower($meEmail);
+$message = $_GET['msg'] ?? null;
+$error = $_GET['error'] ?? null;
+$shared = isset($_GET['shared']);
+if ($shared) $message = $message ?: 'Your listing was published successfully.';
+
+function save_listing_upload($file, $current = '') {
+    if (!$file || !isset($file['error']) || $file['error'] === UPLOAD_ERR_NO_FILE) return $current;
+    if ($file['error'] !== UPLOAD_ERR_OK) return ['__error' => 'Could not upload the listing photo.'];
+    if (($file['size'] ?? 0) > 3 * 1024 * 1024) return ['__error' => 'Listing photo must be 3 MB or smaller.'];
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($file['tmp_name']);
+    $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp'];
+    if (!isset($allowed[$mime])) return ['__error' => 'Listing photo must be JPG, PNG, GIF, or WEBP.'];
+    $uploadDir = __DIR__ . '/uploads/listings';
+    if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
+    $filename = 'listing-' . time() . '-' . bin2hex(random_bytes(4)) . '.' . $allowed[$mime];
+    if (!move_uploaded_file($file['tmp_name'], $uploadDir . '/' . $filename)) return ['__error' => 'Failed to save the listing photo.'];
+    return 'uploads/listings/' . $filename;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    $data = loadData();
+    $action = $_POST['action'] ?? '';
+    $id = (string)($_POST['id'] ?? '');
+
+    $findIndex = function($items, $id, $ownerEmail) {
+        foreach ($items as $i => $it) {
+            if ((string)($it['id'] ?? '') === (string)$id && strtolower($it['owner'] ?? '') === strtolower($ownerEmail)) return $i;
+        }
+        return null;
+    };
+
+    if ($action === 'delete_own_listing') {
+        $idx = $findIndex($data['items'] ?? [], $id, $meEmail);
+        if ($idx === null) redirect('/operations.php?error=Listing+not+found');
+        $item = $data['items'][$idx];
+        $img = $item['image'] ?? '';
+        array_splice($data['items'], $idx, 1);
+        saveData($data);
+        if (is_string($img) && strpos($img, 'uploads/listings/') === 0) { $p = __DIR__ . '/' . $img; if (is_file($p)) @unlink($p); }
+        logActivity('listing_deleted_owner', 'Owner deleted listing: ' . ($item['title'] ?? ''), $id);
+        redirect('/operations.php?msg=Listing+deleted');
+    }
+
+    if ($action === 'set_own_listing_status') {
+        $idx = $findIndex($data['items'] ?? [], $id, $meEmail);
+        if ($idx === null) redirect('/operations.php?error=Listing+not+found');
+        $newStatus = $_POST['status'] ?? '';
+        $allowed = ['active','hidden','reserved','claimed','sold','completed'];
+        if (!in_array($newStatus, $allowed, true)) redirect('/operations.php?error=Invalid+status');
+        $data['items'][$idx]['status'] = $newStatus;
+        saveData($data);
+        logActivity('listing_status_owner', 'Owner set listing status to ' . $newStatus . ': ' . ($data['items'][$idx]['title'] ?? ''), $id);
+        redirect('/operations.php?msg=Listing+status+updated');
+    }
+
+    if ($action === 'update_own_listing') {
+        $idx = $findIndex($data['items'] ?? [], $id, $meEmail);
+        if ($idx === null) redirect('/operations.php?error=Listing+not+found');
+        $allowedTypes = ['Free','Donate','Reuse','Swap','Sell'];
+        $type = $_POST['type'] ?? ($data['items'][$idx]['type'] ?? 'Free');
+        if (!in_array($type, $allowedTypes, true)) $type = 'Free';
+        $title = cleanText($_POST['title'] ?? '', 120);
+        $category = cleanText($_POST['category'] ?? '', 60);
+        $condition = cleanText($_POST['condition'] ?? 'Good condition', 60);
+        $description = cleanText($_POST['description'] ?? '', 1000);
+        $quantity = trim($_POST['quantity'] ?? '1');
+        $meetup = cleanText($_POST['meetup_location'] ?? '', 120);
+        $price = cleanText($_POST['price'] ?? '', 20);
+        $imageUrl = trim($_POST['image_url'] ?? '');
+        $status = $_POST['status'] ?? ($data['items'][$idx]['status'] ?? 'active');
+        $allowedStatus = ['active','hidden','reserved','claimed','sold','completed'];
+        if (!in_array($status, $allowedStatus, true)) $status = 'active';
+        if ($title === '' || $category === '' || $condition === '') redirect('/operations.php?edit=' . urlencode($id) . '&error=Please+fill+in+required+fields');
+        if ($quantity === '' || !preg_match('/^\d{1,3}$/', $quantity) || (int)$quantity < 1) $quantity = '1';
+        if ($imageUrl !== '' && !filter_var($imageUrl, FILTER_VALIDATE_URL)) $imageUrl = '';
+        if ($imageUrl !== '' && !preg_match('#^https?://#i', $imageUrl)) $imageUrl = '';
+        if ($type === 'Sell' && $price === '') redirect('/operations.php?edit=' . urlencode($id) . '&error=Please+enter+a+price+for+Sell+items');
+        if ($type === 'Sell' && $price !== '' && !preg_match('/^\d{1,6}(\.\d{1,2})?$/', $price)) redirect('/operations.php?edit=' . urlencode($id) . '&error=Please+enter+a+valid+price');
+        if ($type !== 'Sell') $price = '';
+
+        $currentImage = $data['items'][$idx]['image'] ?? '';
+        $newImage = $currentImage;
+        $upload = save_listing_upload($_FILES['image_file'] ?? null, $currentImage);
+        if (is_array($upload) && isset($upload['__error'])) redirect('/operations.php?edit=' . urlencode($id) . '&error=' . urlencode($upload['__error']));
+        if (is_string($upload) && $upload !== $currentImage && $upload !== '' && strpos($upload, 'uploads/listings/') === 0) {
+            $newImage = $upload;
+        } elseif ($imageUrl !== '' && filter_var($imageUrl, FILTER_VALIDATE_URL)) {
+            $newImage = $imageUrl;
+        }
+
+        $data['items'][$idx]['title'] = $title;
+        $data['items'][$idx]['type'] = $type;
+        $data['items'][$idx]['category'] = $category;
+        $data['items'][$idx]['condition'] = $condition;
+        $data['items'][$idx]['description'] = $description;
+        $data['items'][$idx]['quantity'] = $quantity;
+        $data['items'][$idx]['meetup_location'] = $meetup;
+        $data['items'][$idx]['price'] = $price;
+        $data['items'][$idx]['status'] = $status;
+        $data['items'][$idx]['image'] = $newImage ?: $currentImage;
+        saveData($data);
+        if ($newImage !== $currentImage && is_string($currentImage) && strpos($currentImage, 'uploads/listings/') === 0) { $p = __DIR__ . '/' . $currentImage; if (is_file($p)) @unlink($p); }
+        logActivity('listing_updated_owner', 'Owner updated listing: ' . $title, $id);
+        redirect('/operations.php?msg=Listing+updated');
+    }
+}
+
+$data = loadData();
+$editId = (string)($_GET['edit'] ?? '');
+$editItem = null;
+$mine = array_values(array_filter($data['items'] ?? [], fn($i) => strtolower($i['owner'] ?? '') === $meEmailLower));
+if ($editId !== '') {
+    foreach ($mine as $it) { if ((string)($it['id'] ?? '') === $editId) { $editItem = $it; break; } }
+    if (!$editItem) $error = $error ?: 'Listing not found.';
+}
+
 $pageTitle = 'Operations';
 include __DIR__ . '/header.php';
+
+$incoming = array_values(array_filter($data['requests'] ?? [], fn($r) => strtolower($r['owner_email'] ?? '') === $meEmailLower));
+$outgoing = array_values(array_filter($data['requests'] ?? [], fn($r) => strtolower($r['requester_email'] ?? '') === $meEmailLower));
+$usersByEmail = [];
+foreach (($data['users'] ?? []) as $u) { $usersByEmail[strtolower($u['email'] ?? '')] = $u['name'] ?? ($u['email'] ?? 'User'); }
 ?>
 
 <section class="section">
   <div class="container">
-    <h1>Campus team tools</h1>
-    <p class="muted">Manage campus exchange activity.</p>
+    <p class="eyebrow">Campus tools</p>
+    <h1 class="page-title">Manage campus exchange activity</h1>
+    <p class="lead">Share resources, manage your listings, and coordinate claims, sales, or swaps.</p>
 
-    <div class="two-col">
-      <div>
-        <h2>Share a resource</h2>
-        <p class="muted">Use a publicly accessible image link.</p>
+    <?php if ($message): ?><div class="alert alert-success" role="status"><?= e($message) ?></div><?php endif; ?>
+    <?php if ($error): ?><div class="alert"><?= e($error) ?></div><?php endif; ?>
 
-        <form action="<?= BASE_URL ?>/share.php" method="post" class="form">
-          <label>Title
-            <input type="text" name="title" required>
-          </label>
+    <?php if ($editItem): ?>
+      <div class="panel admin-panel">
+        <div class="section-head"><h2>Edit your listing</h2><p class="muted">Update details, photo, or status for this listing.</p></div>
+        <form method="post" class="form admin-edit-form" enctype="multipart/form-data">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="update_own_listing">
+          <input type="hidden" name="id" value="<?= e((string)($editItem['id'] ?? '')) ?>">
+          <label>Title <input type="text" name="title" value="<?= e($editItem['title'] ?? '') ?>" required></label>
           <label>Type
             <select name="type" required>
-              <option>Free</option>
-              <option>Donate</option>
-              <option>Reuse</option>
-              <option>Swap</option>
+              <?php foreach (['Free','Donate','Reuse','Swap','Sell'] as $t): ?>
+                <option <?= (($editItem['type'] ?? '') === $t) ? 'selected' : '' ?>><?= $t ?></option>
+              <?php endforeach; ?>
             </select>
           </label>
-          <label>Category
-            <input type="text" name="category" required>
+          <label>Price (₱) <input type="text" name="price" value="<?= e($editItem['price'] ?? '') ?>" placeholder="For Sell listings"></label>
+          <label>Category <input type="text" name="category" value="<?= e($editItem['category'] ?? '') ?>" required></label>
+          <label>Condition <input type="text" name="condition" value="<?= e($editItem['condition'] ?? 'Good condition') ?>" required></label>
+          <label>Quantity <input type="number" name="quantity" value="<?= e($editItem['quantity'] ?? '1') ?>" min="1" max="999"></label>
+          <label>Description <textarea name="description" rows="3"><?= e($editItem['description'] ?? '') ?></textarea></label>
+          <label>Preferred meetup location <input type="text" name="meetup_location" value="<?= e($editItem['meetup_location'] ?? '') ?>" placeholder="e.g. SCC Main Gate"></label>
+          <label>Status
+            <select name="status">
+              <?php foreach (['active'=>'Active','hidden'=>'Hidden','reserved'=>'Reserved','claimed'=>'Claimed','sold'=>'Sold','completed'=>'Completed'] as $val=>$label): ?>
+                <option value="<?= $val ?>" <?= (($editItem['status'] ?? 'active') === $val) ? 'selected' : '' ?>><?= $label ?></option>
+              <?php endforeach; ?>
+            </select>
           </label>
-          <label>Condition
-            <input type="text" name="condition" value="Good condition" required>
+          <label>Current image
+            <?php if (!empty($editItem['image'])): ?><img src="<?= e(assetUrl($editItem['image'])) ?>" alt="" style="max-width:180px;border-radius:10px;border:1px solid var(--border);margin-top:0.25rem;"><?php endif; ?>
           </label>
-          <label>Image URL
-            <input type="url" name="image" required>
+          <label>Upload new photo <input type="file" name="image_file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+          <label>Or image URL <input type="url" name="image_url" value="<?= e((preg_match('#^https?://#i', (string)($editItem['image'] ?? '')) ? $editItem['image'] : '')) ?>" placeholder="https://..."></label>
+          <div class="hero-actions"><button type="submit" class="btn btn-primary">Save changes</button> <a href="<?= BASE_URL ?>/operations.php" class="btn btn-ghost">Cancel</a></div>
+        </form>
+      </div>
+    <?php endif; ?>
+
+    <div class="two-col">
+      <div class="panel">
+        <h2>Share a resource</h2>
+        <p class="muted">Add a listing with details, a photo, and a meetup preference to help others coordinate with you.</p>
+        <form action="<?= BASE_URL ?>/share.php" method="post" class="form" id="share-form" enctype="multipart/form-data">
+          <?= csrf_field() ?>
+          <label>Title <input type="text" name="title" placeholder="e.g. College Algebra reviewer set" required></label>
+          <label>Type
+            <select name="type" id="share-type" required>
+              <option>Free</option><option>Donate</option><option>Reuse</option><option>Swap</option><option>Sell</option>
+            </select>
           </label>
+          <label id="price-field" hidden>Price (₱) <input type="text" name="price" id="share-price" placeholder="e.g. 150"><span class="muted small">Enter the selling price for this item.</span></label>
+          <label>Category <input type="text" name="category" placeholder="e.g. Textbooks & reviewers" required></label>
+          <label>Condition <input type="text" name="condition" value="Good condition" required></label>
+          <label>Quantity <input type="number" name="quantity" value="1" min="1" max="999"></label>
+          <label>Description <textarea name="description" rows="3" placeholder="Describe the item, inclusions, or notes for interested students."></textarea></label>
+          <label>Preferred meetup location <input type="text" name="meetup_location" placeholder="e.g. SCC Main Gate, Library lobby"></label>
+          <label>Upload photo <input type="file" name="image_file" accept="image/png,image/jpeg,image/gif,image/webp"><span class="muted small">Upload a JPG, PNG, GIF, or WEBP image (max 3 MB), or provide an image URL below.</span></label>
+          <label>Image URL (optional) <input type="url" name="image_url" placeholder="https://..."></label>
           <button class="btn btn-primary" type="submit">Publish listing</button>
         </form>
       </div>
 
-      <div>
+      <div class="panel">
         <h2>My shares</h2>
-        <p class="muted">Resources you've offered to the community.</p>
-        <?php
-          $mine = array_filter($data['items'], fn($i) => ($i['owner'] ?? '') === currentUser()['email']);
-        ?>
+        <p class="muted">Manage your listings: edit details, change status, mark as claimed/sold/completed, or remove them.</p>
         <?php if (empty($mine)): ?>
-          <div class="empty">
-            <p>Your listings will show up here.</p>
-            <p class="muted">Share a useful item to get started.</p>
-          </div>
+          <div class="empty"><p><strong>No listings yet.</strong></p><p class="muted">Share a useful item to get started and it will appear here.</p></div>
+        <?php else: ?>
+          <ul class="list my-shares-list">
+            <?php foreach (array_reverse($mine) as $item): ?>
+              <?php $status = $item['status'] ?? 'active'; $isSell = (($item['type'] ?? '') === 'Sell'); ?>
+              <li class="my-share-item">
+                <div class="my-share-main">
+                  <a class="list-title" href="<?= BASE_URL ?>/listing.php?id=<?= urlencode((string)($item['id'] ?? '')) ?>"><?= e($item['title']) ?></a>
+                  <div class="muted small">
+                    <span class="tag tag-<?= strtolower(e($item['type'] ?? '')) ?>"><?= e($item['type'] ?? '') ?></span>
+                    · <span class="status-badge status-<?= e($status) ?>"><?= e(ucfirst($status)) ?></span>
+                    <?php if ($isSell && !empty($item['price'])): ?> · ₱<?= e($item['price']) ?><?php endif; ?>
+                    <?php if (!empty($item['quantity'])): ?> · Qty: <?= e($item['quantity']) ?><?php endif; ?>
+                  </div>
+                </div>
+                <div class="actions-cell my-share-actions">
+                  <a class="btn btn-ghost btn-small" href="<?= BASE_URL ?>/operations.php?edit=<?= urlencode((string)($item['id'] ?? '')) ?>">Edit</a>
+                  <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="set_own_listing_status"><input type="hidden" name="id" value="<?= e((string)($item['id'] ?? '')) ?>"><input type="hidden" name="status" value="<?= $status === 'active' ? 'hidden' : 'active' ?>"><button type="submit" class="btn btn-ghost btn-small"><?= $status === 'active' ? 'Hide' : 'Activate' ?></button></form>
+                  <?php if (!in_array($status, ['claimed','sold','completed'], true)): ?>
+                    <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="set_own_listing_status"><input type="hidden" name="id" value="<?= e((string)($item['id'] ?? '')) ?>"><input type="hidden" name="status" value="<?= ($item['type'] ?? '') === 'Sell' ? 'sold' : 'claimed' ?>"><button type="submit" class="btn btn-ghost btn-small">Mark <?= ($item['type'] ?? '') === 'Sell' ? 'sold' : 'claimed' ?></button></form>
+                  <?php endif; ?>
+                  <form method="post" class="inline-form" onsubmit="return confirm('Delete this listing permanently?');"><?= csrf_field() ?><input type="hidden" name="action" value="delete_own_listing"><input type="hidden" name="id" value="<?= e((string)($item['id'] ?? '')) ?>"><button type="submit" class="btn btn-danger btn-small">Delete</button></form>
+                </div>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:1.5rem;">
+      <div class="panel">
+        <h2>Requests for my listings</h2>
+        <p class="muted">People who want to claim, buy, or swap your items. Open a conversation to coordinate details.</p>
+        <?php if (empty($incoming)): ?>
+          <div class="empty"><p><strong>No incoming requests yet.</strong></p></div>
         <?php else: ?>
           <ul class="list">
-            <?php foreach ($mine as $item): ?>
-              <li><strong><?= e($item['title']) ?></strong> <span class="muted">— <?= e($item['type']) ?></span></li>
+            <?php foreach (array_reverse($incoming) as $r): ?>
+              <?php $rStatus = $r['status'] ?? 'pending'; $requester = $r['requester_name'] ?? ($usersByEmail[strtolower($r['requester_email'] ?? '')] ?? 'Student'); ?>
+              <li>
+                <span>
+                  <span class="list-title"><?= e($r['item_title'] ?? 'Listing') ?></span>
+                  <span class="muted small"> · from <?= e($requester) ?> · <span class="status-badge status-<?= e($rStatus) ?>"><?= e(ucfirst($rStatus)) ?></span></span>
+                </span>
+                <a class="btn btn-ghost btn-small" href="<?= BASE_URL ?>/listing.php?id=<?= urlencode((string)($r['item_id'] ?? '')) ?>">Open</a>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+      </div>
+
+      <div class="panel">
+        <h2>My requests</h2>
+        <p class="muted">Items you’ve asked to claim, buy, or swap. Use messages to communicate with the owner.</p>
+        <?php if (empty($outgoing)): ?>
+          <div class="empty"><p><strong>No requests yet.</strong></p><p class="muted">Open a listing in Browse and send a request to start.</p></div>
+        <?php else: ?>
+          <ul class="list">
+            <?php foreach (array_reverse($outgoing) as $r): ?>
+              <?php $rStatus = $r['status'] ?? 'pending'; $ownerName = $usersByEmail[strtolower($r['owner_email'] ?? '')] ?? 'Owner'; ?>
+              <li>
+                <span>
+                  <span class="list-title"><?= e($r['item_title'] ?? 'Listing') ?></span>
+                  <span class="muted small"> · to <?= e($ownerName) ?> · <span class="status-badge status-<?= e($rStatus) ?>"><?= e(ucfirst($rStatus)) ?></span></span>
+                </span>
+                <a class="btn btn-ghost btn-small" href="<?= BASE_URL ?>/listing.php?id=<?= urlencode((string)($r['item_id'] ?? '')) ?>">Open</a>
+              </li>
             <?php endforeach; ?>
           </ul>
         <?php endif; ?>
