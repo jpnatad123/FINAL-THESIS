@@ -4,32 +4,19 @@ if (!isLoggedIn()) redirect('/signin.php?error=Please+sign+in');
 
 function listing_image_src($path) { return assetUrl($path); }
 
-$data = loadData();
 $meEmail = currentUser()['email'] ?? '';
 $meEmailLower = strtolower($meEmail);
 $message = $_GET['msg'] ?? null;
 $error = $_GET['error'] ?? null;
-$shared = isset($_GET['shared']);
-if ($shared) $message = $message ?: 'Your listing was published successfully.';
-
-function save_listing_upload($file, $current = '') {
-    if (!$file || !isset($file['error']) || $file['error'] === UPLOAD_ERR_NO_FILE) return $current;
-    if ($file['error'] !== UPLOAD_ERR_OK) return ['__error' => 'Could not upload the listing photo.'];
-    if (($file['size'] ?? 0) > 3 * 1024 * 1024) return ['__error' => 'Listing photo must be 3 MB or smaller.'];
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = $finfo->file($file['tmp_name']);
-    $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp'];
-    if (!isset($allowed[$mime])) return ['__error' => 'Listing photo must be JPG, PNG, GIF, or WEBP.'];
-    $uploadDir = __DIR__ . '/uploads/listings';
-    if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
-    $filename = 'listing-' . time() . '-' . bin2hex(random_bytes(4)) . '.' . $allowed[$mime];
-    if (!move_uploaded_file($file['tmp_name'], $uploadDir . '/' . $filename)) return ['__error' => 'Failed to save the listing photo.'];
-    return 'uploads/listings/' . $filename;
+$shared = $_GET['shared'] ?? null;
+if ($shared === 'pending') {
+    $message = $message ?: 'Your listing was submitted and is waiting for admin approval before appearing in Browse.';
+} elseif ($shared !== null) {
+    $message = $message ?: 'Your listing was published successfully.';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    $data = loadData();
     $action = $_POST['action'] ?? '';
     $id = (string)($_POST['id'] ?? '');
 
@@ -41,77 +28,131 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     };
 
     if ($action === 'delete_own_listing') {
-        $idx = $findIndex($data['items'] ?? [], $id, $meEmail);
-        if ($idx === null) redirect('/operations.php?error=Listing+not+found');
-        $item = $data['items'][$idx];
-        $img = $item['image'] ?? '';
-        array_splice($data['items'], $idx, 1);
-        saveData($data);
-        if (is_string($img) && strpos($img, 'uploads/listings/') === 0) { $p = __DIR__ . '/' . $img; if (is_file($p)) @unlink($p); }
-        logActivity('listing_deleted_owner', 'Owner deleted listing: ' . ($item['title'] ?? ''), $id);
+        $deletedImg = mutateData(function (&$data) use ($findIndex, $id, $meEmail) {
+            $idx = $findIndex($data['items'] ?? [], $id, $meEmail);
+            if ($idx === null) return ['__save' => false, 'result' => false];
+            $item = $data['items'][$idx];
+            $img = $item['image'] ?? '';
+            array_splice($data['items'], $idx, 1);
+            foreach ($data['requests'] as &$req) {
+                if ((string)($req['item_id'] ?? '') === $id && in_array($req['status'] ?? 'pending', ['pending', 'accepted'], true)) {
+                    $req['status'] = 'cancelled';
+                    appendNotificationToData(
+                        $data,
+                        $req['requester_email'] ?? '',
+                        'The listing "' . ($item['title'] ?? 'Item') . '" was removed by its owner.',
+                        '/operations.php',
+                        'listing_deleted'
+                    );
+                }
+            }
+            unset($req);
+            appendActivityToData($data, 'listing_deleted_owner', 'Owner deleted listing: ' . ($item['title'] ?? ''), $id);
+            return is_string($img) ? $img : '';
+        });
+        if ($deletedImg === false) redirect('/operations.php?error=Listing+not+found');
+        deleteLocalUpload($deletedImg, 'uploads/listings');
         redirect('/operations.php?msg=Listing+deleted');
     }
 
     if ($action === 'set_own_listing_status') {
-        $idx = $findIndex($data['items'] ?? [], $id, $meEmail);
-        if ($idx === null) redirect('/operations.php?error=Listing+not+found');
         $newStatus = $_POST['status'] ?? '';
         $allowed = ['active','hidden','reserved','claimed','sold','completed'];
         if (!in_array($newStatus, $allowed, true)) redirect('/operations.php?error=Invalid+status');
-        $data['items'][$idx]['status'] = $newStatus;
-        saveData($data);
-        logActivity('listing_status_owner', 'Owner set listing status to ' . $newStatus . ': ' . ($data['items'][$idx]['title'] ?? ''), $id);
+        $updated = mutateData(function (&$data) use ($findIndex, $id, $meEmail, $newStatus) {
+            $idx = $findIndex($data['items'] ?? [], $id, $meEmail);
+            if ($idx === null) return ['__save' => false, 'result' => 'not_found'];
+            $currentStatus = $data['items'][$idx]['status'] ?? 'active';
+            if (in_array($currentStatus, ['pending', 'rejected'], true)) {
+                return ['__save' => false, 'result' => 'locked'];
+            }
+            $data['items'][$idx]['status'] = $newStatus;
+            appendActivityToData($data, 'listing_status_owner', 'Owner set listing status to ' . $newStatus . ': ' . ($data['items'][$idx]['title'] ?? ''), $id);
+            return 'ok';
+        });
+        if ($updated === 'locked') redirect('/operations.php?error=Pending+or+declined+listings+must+be+reviewed+by+an+admin');
+        if ($updated !== 'ok') redirect('/operations.php?error=Listing+not+found');
         redirect('/operations.php?msg=Listing+status+updated');
     }
 
     if ($action === 'update_own_listing') {
-        $idx = $findIndex($data['items'] ?? [], $id, $meEmail);
-        if ($idx === null) redirect('/operations.php?error=Listing+not+found');
         $allowedTypes = ['Free','Donate','Reuse','Swap','Sell'];
-        $type = $_POST['type'] ?? ($data['items'][$idx]['type'] ?? 'Free');
+        $type = $_POST['type'] ?? 'Free';
         if (!in_array($type, $allowedTypes, true)) $type = 'Free';
         $title = cleanText($_POST['title'] ?? '', 120);
         $category = cleanText($_POST['category'] ?? '', 60);
         $condition = cleanText($_POST['condition'] ?? 'Good condition', 60);
         $description = cleanText($_POST['description'] ?? '', 1000);
-        $quantity = trim($_POST['quantity'] ?? '1');
+        $quantity = trim((string)($_POST['quantity'] ?? '1'));
         $meetup = cleanText($_POST['meetup_location'] ?? '', 120);
         $price = cleanText($_POST['price'] ?? '', 20);
-        $imageUrl = trim($_POST['image_url'] ?? '');
-        $status = $_POST['status'] ?? ($data['items'][$idx]['status'] ?? 'active');
+        $imageUrl = trim((string)($_POST['image_url'] ?? ''));
+        $removeImage = isset($_POST['remove_listing_image']);
+        $status = $_POST['status'] ?? 'active';
         $allowedStatus = ['active','hidden','reserved','claimed','sold','completed'];
         if (!in_array($status, $allowedStatus, true)) $status = 'active';
         if ($title === '' || $category === '' || $condition === '') redirect('/operations.php?edit=' . urlencode($id) . '&error=Please+fill+in+required+fields');
         if ($quantity === '' || !preg_match('/^\d{1,3}$/', $quantity) || (int)$quantity < 1) $quantity = '1';
-        if ($imageUrl !== '' && !filter_var($imageUrl, FILTER_VALIDATE_URL)) $imageUrl = '';
-        if ($imageUrl !== '' && !preg_match('#^https?://#i', $imageUrl)) $imageUrl = '';
+        if ($imageUrl !== '' && (!filter_var($imageUrl, FILTER_VALIDATE_URL) || !preg_match('#^https?://#i', $imageUrl))) $imageUrl = '';
         if ($type === 'Sell' && $price === '') redirect('/operations.php?edit=' . urlencode($id) . '&error=Please+enter+a+price+for+Sell+items');
         if ($type === 'Sell' && $price !== '' && !preg_match('/^\d{1,6}(\.\d{1,2})?$/', $price)) redirect('/operations.php?edit=' . urlencode($id) . '&error=Please+enter+a+valid+price');
         if ($type !== 'Sell') $price = '';
 
-        $currentImage = $data['items'][$idx]['image'] ?? '';
-        $newImage = $currentImage;
-        $upload = save_listing_upload($_FILES['image_file'] ?? null, $currentImage);
-        if (is_array($upload) && isset($upload['__error'])) redirect('/operations.php?edit=' . urlencode($id) . '&error=' . urlencode($upload['__error']));
-        if (is_string($upload) && $upload !== $currentImage && $upload !== '' && strpos($upload, 'uploads/listings/') === 0) {
-            $newImage = $upload;
-        } elseif ($imageUrl !== '' && filter_var($imageUrl, FILTER_VALIDATE_URL)) {
-            $newImage = $imageUrl;
+        $uploadResult = validateAndSaveImageUpload(
+            $_FILES['image_file'] ?? null,
+            'uploads/listings',
+            'listing',
+            3 * 1024 * 1024,
+            'Listing photo'
+        );
+        if (is_array($uploadResult) && isset($uploadResult['__error'])) {
+            redirect('/operations.php?edit=' . urlencode($id) . '&error=' . urlencode($uploadResult['__error']));
         }
 
-        $data['items'][$idx]['title'] = $title;
-        $data['items'][$idx]['type'] = $type;
-        $data['items'][$idx]['category'] = $category;
-        $data['items'][$idx]['condition'] = $condition;
-        $data['items'][$idx]['description'] = $description;
-        $data['items'][$idx]['quantity'] = $quantity;
-        $data['items'][$idx]['meetup_location'] = $meetup;
-        $data['items'][$idx]['price'] = $price;
-        $data['items'][$idx]['status'] = $status;
-        $data['items'][$idx]['image'] = $newImage ?: $currentImage;
-        saveData($data);
-        if ($newImage !== $currentImage && is_string($currentImage) && strpos($currentImage, 'uploads/listings/') === 0) { $p = __DIR__ . '/' . $currentImage; if (is_file($p)) @unlink($p); }
-        logActivity('listing_updated_owner', 'Owner updated listing: ' . $title, $id);
+        $outcome = mutateData(function (&$data) use ($findIndex, $id, $meEmail, $title, $type, $category, $condition, $description, $quantity, $meetup, $price, $status, $uploadResult, $imageUrl, $removeImage) {
+            $idx = $findIndex($data['items'] ?? [], $id, $meEmail);
+            if ($idx === null) return ['__save' => false, 'result' => ['found' => false]];
+            $currentImage = (string)($data['items'][$idx]['image'] ?? '');
+            $newImage = $removeImage ? '' : $currentImage;
+            if (is_string($uploadResult)) {
+                $newImage = $uploadResult;
+            } elseif ($imageUrl !== '') {
+                $newImage = $imageUrl;
+            }
+
+            $currentStatus = $data['items'][$idx]['status'] ?? 'active';
+            $effectiveStatus = in_array($currentStatus, ['pending', 'rejected'], true) ? 'pending' : $status;
+
+            $data['items'][$idx]['title'] = $title;
+            $data['items'][$idx]['type'] = $type;
+            $data['items'][$idx]['category'] = $category;
+            $data['items'][$idx]['condition'] = $condition;
+            $data['items'][$idx]['description'] = $description;
+            $data['items'][$idx]['quantity'] = $quantity;
+            $data['items'][$idx]['meetup_location'] = $meetup;
+            $data['items'][$idx]['price'] = $price;
+            $data['items'][$idx]['status'] = $effectiveStatus;
+            $data['items'][$idx]['image'] = $newImage;
+
+            foreach ($data['requests'] as &$req) {
+                if ((string)($req['item_id'] ?? '') === $id) {
+                    $req['item_title'] = $title;
+                    $req['item_type'] = $type;
+                }
+            }
+            unset($req);
+
+            appendActivityToData($data, 'listing_updated_owner', 'Owner updated listing: ' . $title, $id);
+            return ['found' => true, 'oldImage' => $currentImage, 'newImage' => $newImage];
+        });
+
+        if (empty($outcome['found'])) {
+            if (is_string($uploadResult)) deleteLocalUpload($uploadResult, 'uploads/listings');
+            redirect('/operations.php?error=Listing+not+found');
+        }
+        if ($outcome['newImage'] !== $outcome['oldImage']) {
+            deleteLocalUpload($outcome['oldImage'], 'uploads/listings');
+        }
         redirect('/operations.php?msg=Listing+updated');
     }
 }
@@ -172,8 +213,11 @@ foreach (($data['users'] ?? []) as $u) { $usersByEmail[strtolower($u['email'] ??
             </select>
           </label>
           <label>Current image
-            <?php if (!empty($editItem['image'])): ?><img src="<?= e(assetUrl($editItem['image'])) ?>" alt="" style="max-width:180px;border-radius:10px;border:1px solid var(--border);margin-top:0.25rem;"><?php endif; ?>
+            <?php if (!empty($editItem['image'])): ?><img src="<?= e(assetUrl($editItem['image'])) ?>" alt="" style="max-width:180px;border-radius:10px;border:1px solid var(--border);margin-top:0.25rem;"><?php else: ?><span class="muted small">No image currently set.</span><?php endif; ?>
           </label>
+          <?php if (!empty($editItem['image'])): ?>
+            <label class="checkbox-label"><input type="checkbox" name="remove_listing_image" value="1"> Remove current photo</label>
+          <?php endif; ?>
           <label>Upload new photo <input type="file" name="image_file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
           <label>Or image URL <input type="url" name="image_url" value="<?= e((preg_match('#^https?://#i', (string)($editItem['image'] ?? '')) ? $editItem['image'] : '')) ?>" placeholder="https://..."></label>
           <div class="hero-actions"><button type="submit" class="btn btn-primary">Save changes</button> <a href="<?= BASE_URL ?>/operations.php" class="btn btn-ghost">Cancel</a></div>
@@ -226,9 +270,15 @@ foreach (($data['users'] ?? []) as $u) { $usersByEmail[strtolower($u['email'] ??
                 </div>
                 <div class="actions-cell my-share-actions">
                   <a class="btn btn-ghost btn-small" href="<?= BASE_URL ?>/operations.php?edit=<?= urlencode((string)($item['id'] ?? '')) ?>">Edit</a>
-                  <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="set_own_listing_status"><input type="hidden" name="id" value="<?= e((string)($item['id'] ?? '')) ?>"><input type="hidden" name="status" value="<?= $status === 'active' ? 'hidden' : 'active' ?>"><button type="submit" class="btn btn-ghost btn-small"><?= $status === 'active' ? 'Hide' : 'Activate' ?></button></form>
-                  <?php if (!in_array($status, ['claimed','sold','completed'], true)): ?>
-                    <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="set_own_listing_status"><input type="hidden" name="id" value="<?= e((string)($item['id'] ?? '')) ?>"><input type="hidden" name="status" value="<?= ($item['type'] ?? '') === 'Sell' ? 'sold' : 'claimed' ?>"><button type="submit" class="btn btn-ghost btn-small">Mark <?= ($item['type'] ?? '') === 'Sell' ? 'sold' : 'claimed' ?></button></form>
+                  <?php if ($status === 'pending'): ?>
+                    <span class="muted small">Waiting for admin approval</span>
+                  <?php elseif ($status === 'rejected'): ?>
+                    <span class="muted small">Declined by admin (edit to resubmit)</span>
+                  <?php else: ?>
+                    <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="set_own_listing_status"><input type="hidden" name="id" value="<?= e((string)($item['id'] ?? '')) ?>"><input type="hidden" name="status" value="<?= $status === 'active' ? 'hidden' : 'active' ?>"><button type="submit" class="btn btn-ghost btn-small"><?= $status === 'active' ? 'Hide' : 'Activate' ?></button></form>
+                    <?php if (!in_array($status, ['claimed','sold','completed'], true)): ?>
+                      <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="set_own_listing_status"><input type="hidden" name="id" value="<?= e((string)($item['id'] ?? '')) ?>"><input type="hidden" name="status" value="<?= ($item['type'] ?? '') === 'Sell' ? 'sold' : 'claimed' ?>"><button type="submit" class="btn btn-ghost btn-small">Mark <?= ($item['type'] ?? '') === 'Sell' ? 'sold' : 'claimed' ?></button></form>
+                    <?php endif; ?>
                   <?php endif; ?>
                   <form method="post" class="inline-form" onsubmit="return confirm('Delete this listing permanently?');"><?= csrf_field() ?><input type="hidden" name="action" value="delete_own_listing"><input type="hidden" name="id" value="<?= e((string)($item['id'] ?? '')) ?>"><button type="submit" class="btn btn-danger btn-small">Delete</button></form>
                 </div>

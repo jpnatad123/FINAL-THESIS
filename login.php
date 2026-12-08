@@ -33,6 +33,12 @@ $identifierEmail = strtolower($identifier);
 $identifierId = strtoupper($identifier);
 $password = is_string($passwordInput) ? $passwordInput : '';
 
+$attempts = $_SESSION['login_attempts'] ?? ['count' => 0, 'locked_until' => 0];
+if (($attempts['locked_until'] ?? 0) > time()) {
+    $wait = (int)$attempts['locked_until'] - time();
+    redirect('/signin.php?error=' . urlencode("Too many failed sign-in attempts. Please wait {$wait} seconds and try again."));
+}
+
 $data = loadData();
 foreach ($data['users'] as $u) {
     $userEmailInput = $u['email'] ?? '';
@@ -50,6 +56,7 @@ foreach ($data['users'] as $u) {
         if ($status !== 'active') {
             redirect('/signin.php?error=Account+is+inactive');
         }
+        unset($_SESSION['login_attempts']);
         session_regenerate_id(true);
         $_SESSION['user'] = [
             'name' => $u['name'] ?? '',
@@ -83,4 +90,10 @@ foreach ($data['users'] as $u) {
         redirect('/browse.php');
     }
 }
+
+$count = (int)($attempts['count'] ?? 0) + 1;
+$_SESSION['login_attempts'] = [
+    'count' => $count,
+    'locked_until' => $count >= 5 ? (time() + 60) : 0,
+];
 redirect('/signin.php?error=Invalid+credentials');

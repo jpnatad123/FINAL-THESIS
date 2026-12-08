@@ -18,37 +18,40 @@ $password = is_string($passwordInput) ? $passwordInput : '';
 if (!$name || !filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '' || $idNumber === '') {
     redirect('/signup.php?error=Please+fill+all+fields+correctly');
 }
-if (mb_strlen($password, 'UTF-8') < 8 || !preg_match('/\d/', $password)) {
-    redirect('/signup.php?error=Password+must+be+at+least+8+characters+long+and+include+a+number');
-}
-if (strlen($password) > 128) {
-    redirect('/signup.php?error=Password+is+too+long');
+$passwordError = validatePassword($password);
+if ($passwordError !== null) {
+    redirect('/signup.php?error=' . urlencode($passwordError));
 }
 
 if (!preg_match('/^SCC-\d{2}-\d{8}$/', $idNumber)) {
     redirect('/signup.php?error=ID+Number+must+follow+format+SCC-24-00020165');
 }
 
-$data = loadData();
-foreach ($data['users'] as $u) {
-    if (($u['email'] ?? '') === $email) {
-        redirect('/signup.php?error=Email+already+registered');
+$regError = mutateData(function (&$data) use ($name, $idNumber, $email, $password) {
+    foreach ($data['users'] as $u) {
+        if (strtolower($u['email'] ?? '') === $email) {
+            return ['__save' => false, 'result' => 'Email already registered'];
+        }
+        if (strtoupper($u['id_number'] ?? '') === $idNumber) {
+            return ['__save' => false, 'result' => 'ID Number already registered'];
+        }
     }
-    if (strtoupper($u['id_number'] ?? '') === $idNumber) {
-        redirect('/signup.php?error=ID+Number+already+registered');
-    }
-}
 
-$user = [
-    'name' => $name,
-    'id_number' => $idNumber,
-    'email' => $email,
-    'password' => password_hash($password, PASSWORD_DEFAULT),
-    'role' => 'user',
-    'status' => 'pending',
-];
-$data['users'][] = $user;
-saveData($data);
-logActivity('user_registration_pending', 'New registration pending approval', $email);
+    $data['users'][] = [
+        'name' => $name,
+        'id_number' => $idNumber,
+        'email' => $email,
+        'password' => password_hash($password, PASSWORD_DEFAULT),
+        'role' => 'user',
+        'status' => 'pending',
+        'profile_image' => '',
+    ];
+    appendActivityToData($data, 'user_registration_pending', 'New registration pending approval', $email);
+    return null;
+});
+
+if ($regError !== null) {
+    redirect('/signup.php?error=' . urlencode($regError));
+}
 
 redirect('/signin.php?success=Registration+submitted.+Please+wait+for+admin+approval+before+signing+in.');

@@ -30,40 +30,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $oldLocalImage = (is_string($profileImage) && strpos($profileImage, 'uploads/profiles/') === 0) ? $profileImage : '';
 
     $uploadedPath = null;
-    $file = $_FILES['profile_photo'] ?? null;
-    if ($file && isset($file['error']) && $file['error'] !== UPLOAD_ERR_NO_FILE) {
-        if ($file['error'] !== UPLOAD_ERR_OK) {
-            $error = 'Could not upload the selected photo. Please try again.';
-        } elseif (!is_uploaded_file($file['tmp_name'])) {
-            $error = 'Invalid uploaded file.';
-        } elseif (($file['size'] ?? 0) > 2 * 1024 * 1024) {
-            $error = 'Profile photo must be 2 MB or smaller.';
-        } else {
-            $finfo = new finfo(FILEINFO_MIME_TYPE);
-            $mime = $finfo->file($file['tmp_name']);
-            $allowed = [
-                'image/jpeg' => 'jpg',
-                'image/png' => 'png',
-                'image/gif' => 'gif',
-                'image/webp' => 'webp',
-            ];
-            if (!isset($allowed[$mime])) {
-                $error = 'Please upload a JPG, PNG, GIF, or WEBP image.';
-            } else {
-                $uploadDir = __DIR__ . '/uploads/profiles';
-                if (!is_dir($uploadDir)) {
-                    mkdir($uploadDir, 0777, true);
-                }
-                $safeEmail = preg_replace('/[^a-z0-9]+/i', '-', strtolower($currentEmail));
-                $filename = 'profile-' . trim($safeEmail, '-') . '-' . time() . '-' . bin2hex(random_bytes(4)) . '.' . $allowed[$mime];
-                $destination = $uploadDir . '/' . $filename;
-                if (!move_uploaded_file($file['tmp_name'], $destination)) {
-                    $error = 'Failed to save the uploaded photo.';
-                } else {
-                    $uploadedPath = 'uploads/profiles/' . $filename;
-                }
-            }
-        }
+    $safeEmail = trim(preg_replace('/[^a-z0-9]+/i', '-', strtolower($currentEmail)), '-');
+    $uploadResult = validateAndSaveImageUpload(
+        $_FILES['profile_photo'] ?? null,
+        'uploads/profiles',
+        'profile-' . ($safeEmail ?: 'user'),
+        2 * 1024 * 1024,
+        'Profile photo'
+    );
+    if (is_array($uploadResult) && isset($uploadResult['__error'])) {
+        $error = $uploadResult['__error'];
+    } elseif (is_string($uploadResult)) {
+        $uploadedPath = $uploadResult;
     }
 
     if ($name === '') {
@@ -79,63 +57,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $newProfileImage = $uploadedPath;
         }
 
-        $data['users'][$userIndex]['name'] = $name;
-        $data['users'][$userIndex]['profile_image'] = $newProfileImage;
-
+        $newPasswordHash = null;
         if ($newPassword !== '' || $confirmPassword !== '' || $currentPassword !== '') {
             if ($currentPassword === '' || $newPassword === '' || $confirmPassword === '') {
                 $error = 'To change your password, fill in current password, new password, and confirmation.';
-            } elseif (!password_verify($currentPassword, $data['users'][$userIndex]['password'] ?? '')) {
+            } elseif (!password_verify($currentPassword, $user['password'] ?? '')) {
                 $error = 'Current password is incorrect.';
-            } elseif (strlen($newPassword) < 6) {
-                $error = 'New password must be at least 6 characters.';
+            } elseif (($pwErr = validatePassword($newPassword)) !== null) {
+                $error = $pwErr;
             } elseif ($newPassword !== $confirmPassword) {
                 $error = 'New password and confirmation do not match.';
             } else {
-                $data['users'][$userIndex]['password'] = password_hash($newPassword, PASSWORD_DEFAULT);
+                $newPasswordHash = password_hash($newPassword, PASSWORD_DEFAULT);
             }
         }
 
         if (!$error) {
-            saveData($data);
-            if ($oldLocalImage !== '' && $oldLocalImage !== $newProfileImage) {
-                $oldFile = __DIR__ . '/' . $oldLocalImage;
-                $uploadsRoot = realpath(__DIR__ . '/uploads/profiles');
-                $oldReal = realpath($oldFile);
-                if ($uploadsRoot && $oldReal && strpos($oldReal, $uploadsRoot) === 0 && is_file($oldReal)) {
-                    @unlink($oldReal);
+            $updatedUser = mutateData(function (&$d) use ($currentEmail, $name, $newProfileImage, $newPasswordHash) {
+                foreach ($d['users'] as &$u) {
+                    if (strtolower($u['email'] ?? '') !== strtolower($currentEmail)) continue;
+                    $u['name'] = $name;
+                    $u['profile_image'] = $newProfileImage;
+                    if ($newPasswordHash !== null) {
+                        $u['password'] = $newPasswordHash;
+                    }
+                    appendActivityToData($d, 'profile_updated', 'User updated profile', $currentEmail);
+                    return $u;
                 }
+                unset($u);
+                return ['__save' => false, 'result' => null];
+            });
+
+            if ($updatedUser) {
+                if ($oldLocalImage !== '' && $oldLocalImage !== $newProfileImage) {
+                    deleteLocalUpload($oldLocalImage, 'uploads/profiles');
+                }
+                $_SESSION['user']['name'] = $updatedUser['name'];
+                $_SESSION['user']['email'] = $updatedUser['email'] ?? $currentEmail;
+                $_SESSION['user']['role'] = $updatedUser['role'] ?? ($_SESSION['user']['role'] ?? 'user');
+                $_SESSION['user']['status'] = $updatedUser['status'] ?? ($_SESSION['user']['status'] ?? 'active');
+                $_SESSION['user']['profile_image'] = $updatedUser['profile_image'] ?? '';
+                $message = 'Profile updated successfully.';
+                $user = $updatedUser;
+            } else {
+                $error = 'Account not found.';
             }
-            $_SESSION['user']['name'] = $data['users'][$userIndex]['name'];
-            $_SESSION['user']['email'] = $data['users'][$userIndex]['email'] ?? $currentEmail;
-            $_SESSION['user']['role'] = $data['users'][$userIndex]['role'] ?? ($_SESSION['user']['role'] ?? 'user');
-            $_SESSION['user']['status'] = $data['users'][$userIndex]['status'] ?? ($_SESSION['user']['status'] ?? 'active');
-            $_SESSION['user']['profile_image'] = $data['users'][$userIndex]['profile_image'] ?? '';
-            logActivity('profile_updated', 'User updated profile', $currentEmail);
-            $message = 'Profile updated successfully.';
-            $user = $data['users'][$userIndex];
         } else {
             $user['name'] = $name;
             $user['profile_image'] = ($removePhoto && $uploadedPath === null) ? '' : ($uploadedPath ?? $profileImage);
             if ($uploadedPath !== null) {
-                $upFile = __DIR__ . '/' . $uploadedPath;
-                $uploadsRoot = realpath(__DIR__ . '/uploads/profiles');
-                $upReal = realpath($upFile);
-                if ($uploadsRoot && $upReal && strpos($upReal, $uploadsRoot) === 0 && is_file($upReal)) {
-                    @unlink($upReal);
-                }
+                deleteLocalUpload($uploadedPath, 'uploads/profiles');
             }
         }
     } else {
         $user['name'] = $name;
         $user['profile_image'] = $removePhoto ? '' : $profileImage;
         if ($uploadedPath !== null) {
-            $upFile = __DIR__ . '/' . $uploadedPath;
-            $uploadsRoot = realpath(__DIR__ . '/uploads/profiles');
-            $upReal = realpath($upFile);
-            if ($uploadsRoot && $upReal && strpos($upReal, $uploadsRoot) === 0 && is_file($upReal)) {
-                @unlink($upReal);
-            }
+            deleteLocalUpload($uploadedPath, 'uploads/profiles');
         }
     }
 }
@@ -204,10 +182,11 @@ include __DIR__ . '/header.php';
           <input type="password" name="current_password" autocomplete="current-password">
         </label>
         <label>New password
-          <input type="password" name="new_password" autocomplete="new-password" minlength="6">
+          <input type="password" name="new_password" autocomplete="new-password" minlength="8" pattern="(?=.*[0-9]).{8,}" title="Use at least 8 characters and include a number.">
+          <span class="muted small">Must be at least 8 characters long and include a number.</span>
         </label>
         <label>Confirm new password
-          <input type="password" name="confirm_password" autocomplete="new-password" minlength="6">
+          <input type="password" name="confirm_password" autocomplete="new-password" minlength="8">
         </label>
 
         <button type="submit" class="btn btn-primary">Save changes</button>

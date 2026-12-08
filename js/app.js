@@ -6,8 +6,11 @@ document.addEventListener('DOMContentLoaded', () => {
     img.addEventListener('error', () => {
       if (img.dataset.fallbackApplied) return;
       img.dataset.fallbackApplied = 'true';
-      img.src = 'https://images.unsplash.com/photo-1533055640609-24b498dfd74c?w=600';
-      img.alt = 'Resource image unavailable';
+      const placeholder = document.createElement('div');
+      placeholder.className = 'card-img card-img-placeholder';
+      placeholder.setAttribute('aria-hidden', 'true');
+      placeholder.textContent = 'Image unavailable';
+      img.replaceWith(placeholder);
     }, { once: true });
   });
 
@@ -26,8 +29,35 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Browse uses server-side filters via GET form; keep share form price toggle below.
-});
+  const navToggle = document.querySelector('[data-nav-toggle]');
+  const siteNav = document.getElementById('site-nav');
+  if (navToggle && siteNav) {
+    navToggle.addEventListener('click', () => {
+      const open = siteNav.classList.toggle('is-open');
+      navToggle.setAttribute('aria-expanded', String(open));
+    });
+  }
+
+  const navAccount = document.querySelector('.nav-account');
+  if (navAccount) {
+    document.addEventListener('click', (event) => {
+      if (navAccount.open && !navAccount.contains(event.target)) {
+        navAccount.open = false;
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && navAccount.open) {
+        navAccount.open = false;
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-auto-submit]').forEach((control) => {
+    control.addEventListener('change', () => {
+      const form = control.closest('form');
+      if (form) form.submit();
+    });
+  });
 
   const shareType = document.getElementById('share-type');
   const priceField = document.getElementById('price-field');
@@ -58,13 +88,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  const adminNavLinks = Array.from(document.querySelectorAll('.admin-nav-link[href^="#"]'));
-  if (adminNavLinks.length > 0) {
-    const updateAdminNav = () => {
-      const currentHash = window.location.hash || '#overview';
-      const activeHash = currentHash === '#edit-listing' ? '#listings' : currentHash;
+  const adminNavLinks = Array.from(document.querySelectorAll('.admin-nav-link[data-admin-tab]'));
+  const adminPanels = Array.from(document.querySelectorAll('[data-admin-panel]'));
+  if (adminNavLinks.length > 0 && adminPanels.length > 0) {
+    const hashToTab = (hash) => {
+      const clean = (hash || '').replace(/^#/, '');
+      if (clean === 'edit-listing' || clean === 'listings-panel') return 'listings';
+      if (clean === 'report-outcomes' || clean === 'activity') return 'reports';
+      if (['overview', 'users', 'listings', 'requests', 'categories', 'reports'].includes(clean)) {
+        return clean;
+      }
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('edit')) return 'listings';
+      if (params.has('user_status')) return 'users';
+      return 'overview';
+    };
+
+    const activateAdminTab = (tabName, updateHash = false) => {
+      const targetTab = adminPanels.some((p) => p.dataset.adminPanel === tabName) ? tabName : 'overview';
+      adminPanels.forEach((panel) => {
+        panel.hidden = panel.dataset.adminPanel !== targetTab;
+      });
       adminNavLinks.forEach((link) => {
-        const isCurrent = link.getAttribute('href') === activeHash;
+        const isCurrent = link.dataset.adminTab === targetTab;
         link.classList.toggle('is-active', isCurrent);
         if (isCurrent) {
           link.setAttribute('aria-current', 'page');
@@ -72,8 +118,63 @@ document.addEventListener('DOMContentLoaded', () => {
           link.removeAttribute('aria-current');
         }
       });
+      if (updateHash) {
+        const nextHash = '#' + targetTab;
+        if (window.location.hash !== nextHash) {
+          history.replaceState(null, '', nextHash);
+        }
+      }
     };
 
-    window.addEventListener('hashchange', updateAdminNav);
-    updateAdminNav();
+    adminNavLinks.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        const tab = link.dataset.adminTab || 'overview';
+        activateAdminTab(tab, true);
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      });
+    });
+
+    document.querySelectorAll('[data-admin-tab-link]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        const tab = link.getAttribute('data-admin-tab-link') || 'overview';
+        activateAdminTab(tab, true);
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      });
+    });
+
+    window.addEventListener('hashchange', () => {
+      activateAdminTab(hashToTab(window.location.hash), false);
+    });
+
+    activateAdminTab(hashToTab(window.location.hash), false);
   }
+
+  const actionMenus = Array.from(document.querySelectorAll('.admin-action-menu'));
+  if (actionMenus.length > 0) {
+    actionMenus.forEach((menu) => {
+      menu.addEventListener('toggle', () => {
+        if (!menu.open) return;
+        actionMenus.forEach((other) => {
+          if (other !== menu) other.open = false;
+        });
+      });
+    });
+
+    document.addEventListener('click', (event) => {
+      actionMenus.forEach((menu) => {
+        if (menu.open && !menu.contains(event.target)) {
+          menu.open = false;
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      actionMenus.forEach((menu) => {
+        menu.open = false;
+      });
+    });
+  }
+});

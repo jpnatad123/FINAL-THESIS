@@ -46,6 +46,19 @@ A PHP + JSON web prototype for **St. Cecilia’s College (Cebu)** that enables s
    ```
 3. Start Apache in XAMPP and open: http://localhost/thesis/
 
+## Deployment recommendation
+
+For an online thesis demo, use **PHP 8.x shared hosting with cPanel** (or equivalent PHP hosting). This app needs a PHP runtime and writable file storage, so static-site hosting such as GitHub Pages is not suitable.
+
+Before deploying:
+
+1. Confirm the host supports PHP 8.x, HTTPS, and writable application storage.
+2. Upload the project and set `BASE_URL` in `config.php` to `''` when served from the domain root, or to the subfolder path (for example, `'/thesis'`).
+3. Ensure `data.json` and the `uploads/` directories are writable by PHP. Prevent direct web access to `data.json` using the host's web-server configuration; it contains account and application data.
+4. Change the seeded admin password and remove sample data before making the demo public. Keep backups of `data.json` and `uploads/`.
+
+This prototype's JSON-file storage has limited concurrency and operational safeguards. Do not use it for real users or sensitive data without first improving deployment protections and migrating to a database.
+
 ## Demo accounts & flow
 
 - **Admin (seeded):** `admin@campus.test` / `admin123` (School ID: `SCC-00-00000001`)

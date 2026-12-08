@@ -4,8 +4,8 @@
       <img src="<?= BASE_URL ?>/logo.png" alt="St. Cecilia's College logo">
     </span>
     <span>
-      <strong>Campus Exchange</strong>
-      <small>St. Cecilia's College · Cebu</small>
+      <strong><?= SITE_NAME ?></strong>
+      <small><?= SCHOOL_NAME ?></small>
     </span>
   </a>
 
@@ -40,11 +40,11 @@
     <p class="auth-brand-kicker">GOOD THINGS, SHARED</p>
     <h2>A stronger campus starts with sharing.</h2>
     <p>Pass useful resources along and help your campus community waste less.</p>
+    <div class="auth-brand-pills" aria-hidden="true">
+      <span>Verified School ID</span>
+      <span>On-Campus Meetups</span>
+    </div>
   </div>
 
-  <?php if (!empty($registerAuthBrandFooter)): ?>
-    <p class="auth-copyright">&copy; <?= date('Y') ?> Campus Resource Exchange · St. Cecilia's College - Cebu</p>
-  <?php else: ?>
-    <p class="auth-copyright">&copy; <?= date('Y') ?> Campus Resource Exchange<br>St. Cecilia's College · Cebu</p>
-  <?php endif; ?>
+  <p class="auth-copyright">&copy; <?= date('Y') ?> <?= SITE_NAME ?> · <?= SCHOOL_NAME ?></p>
 </aside>

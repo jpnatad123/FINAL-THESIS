@@ -1,97 +1,124 @@
 {
     "items": [
         {
-            "id": 1,
-            "type": "Reuse",
-            "category": "Textbooks & reviewers",
-            "title": "College Algebra reviewer set",
+            "id": "1796736071-32f4f5",
+            "title": "PE Shirt",
+            "type": "Free",
+            "category": "Shirts",
             "condition": "Good condition",
-            "image": "https:\/\/images.unsplash.com\/photo-1497633762265-9d179a990aa6?w=600",
-            "status": "active",
-            "price": "",
-            "description": "Complete reviewer set for College Algebra, helpful for prelims and finals. Notes are clean and readable.",
+            "description": "I don't use this PE shirt anymore since I'm moving up to my third year. It's still in very good condition.",
             "quantity": "1",
-            "meetup_location": "SCC Library lobby"
+            "meetup_location": "SCC COMLAB INDIGO",
+            "image": "uploads\/listings\/listing-1796736071-9ccaba0e.jpg",
+            "owner": "bossing@gmail.com",
+            "status": "active",
+            "created_at": "2026-12-08 14:21:11",
+            "price": ""
         },
         {
-            "id": 2,
-            "type": "Swap",
+            "id": "1796736279-14f686",
+            "title": "RJ45",
+            "type": "Sell",
             "category": "Electronics",
-            "title": "Scientific calculator",
             "condition": "Good condition",
-            "image": "https:\/\/images.unsplash.com\/photo-1611078489935-0cb964de46d6?w=600",
-            "status": "active",
-            "price": "",
-            "description": "Casio scientific calculator in good working condition, suitable for math and engineering subjects.",
-            "quantity": "1",
-            "meetup_location": "SCC Main Gate"
-        },
-        {
-            "id": 3,
-            "type": "Free",
-            "category": "School supplies",
-            "title": "Yellow pad, intermediate pad & ballpens",
-            "condition": "Good condition",
-            "image": "https:\/\/images.unsplash.com\/photo-1568205612837-017257d2310a?w=600",
-            "status": "active",
-            "price": "",
-            "description": "Bundle of yellow pad, intermediate pad, and ballpens for daily class use.",
-            "quantity": "3",
-            "meetup_location": "Canteen area"
-        },
-        {
-            "id": 4,
-            "type": "Donate",
-            "category": "Uniforms & PE gear",
-            "title": "PE shirt and jogging pants, size M",
-            "condition": "Good condition",
-            "image": "https:\/\/images.unsplash.com\/photo-1523381210434-271e8be1f52b?w=600",
-            "status": "active",
-            "price": "",
-            "description": "PE shirt and jogging pants (size M), washed and ready for use. Good for students who need extra PE gear.",
-            "quantity": "1",
-            "meetup_location": "Gym entrance"
-        },
-        {
-            "id": 5,
-            "type": "Reuse",
-            "category": "Bags & daily essentials",
-            "title": "Foldable payong",
-            "condition": "Good condition",
-            "image": "https:\/\/images.unsplash.com\/photo-1533055640609-24b498dfd74c?w=600",
-            "status": "active",
-            "price": "",
-            "description": "Foldable umbrella, handy for rainy days on campus.",
-            "quantity": "1",
-            "meetup_location": "SCC Covered Walk"
-        },
-        {
-            "id": 6,
-            "type": "Free",
-            "category": "Bags & daily essentials",
-            "title": "Baunan set with utensils",
-            "condition": "Like new condition",
-            "image": "https:\/\/images.unsplash.com\/photo-1604147706283-d7119b5b822c?w=600",
-            "status": "active",
-            "price": "",
-            "description": "Lunch container set with utensils, clean and like new.",
-            "quantity": "1",
-            "meetup_location": "Canteen area"
-        },
-        {
-            "id": 1795303651,
-            "title": "Study desk lamp (LED)",
-            "type": "Free",
-            "category": "Dorm & study essentials",
-            "condition": "Good condition",
-            "image": "https:\/\/imgs.search.brave.com\/sXojb2Gmxys160hC3fm72rXlGbwdokJRcQXg1eQ3XMM\/rs:fit:860:0:0:0\/g:ce\/aHR0cHM6Ly9iZWxm\/dXJuaXR1cmUuY29t\/L2Nkbi9zaG9wL2Zp\/bGVzLzk3MjE0OWVk\/LWUwNTEtNDYxYS1h\/Y2IwLTc5YmJiYzJj\/OTcxMi5qcGc_dj0x\/NzY1Mjg2NTYwJndp\/ZHRoPTEyMDA",
+            "description": "Selling this RJ45 for those who need it",
+            "quantity": "45",
+            "meetup_location": "SCC MAIN GATE",
+            "image": "uploads\/listings\/listing-1796736279-a07ebca7.jpg",
             "owner": "bubbasansa@gmail.com",
-            "status": "claimed",
-            "created_at": "2026-11-22 00:27:31",
-            "price": "",
-            "description": "Adjustable LED desk lamp, good for dorm\/study use. Claimed through campus exchange coordination.",
+            "status": "active",
+            "created_at": "2026-12-08 14:24:39",
+            "price": "15"
+        },
+        {
+            "id": "1796737048-3a2541",
+            "title": "Pulse Oximeter",
+            "type": "Reuse",
+            "category": "School & Lab Supplies",
+            "condition": "Good condition",
+            "description": "No longer using this pulse oximeter, so I'm putting it up for reuse. Still works well, clean, and ready for whoever needs it",
             "quantity": "1",
-            "meetup_location": "Indigo Comlab"
+            "meetup_location": "ANNEX BUILDING",
+            "image": "uploads\/listings\/listing-1796737048-5cd952ad.jpg",
+            "owner": "patrick@gmail.com",
+            "status": "active",
+            "created_at": "2026-12-08 14:37:28",
+            "price": ""
+        },
+        {
+            "id": "1796737334-8c18a9",
+            "title": "stethoscope",
+            "type": "Donate",
+            "category": "Tools & Equipment",
+            "condition": "Good condition",
+            "description": "Passing this stethoscope along for reuse so a fellow student can put it to good use. Sanitized and in good working condition—message me if you need it!",
+            "quantity": "1",
+            "meetup_location": "SCC MAIN GATE",
+            "image": "uploads\/listings\/listing-1796737334-c3b66ec5.jpg",
+            "owner": "mark@gmail.com",
+            "status": "active",
+            "created_at": "2026-12-08 14:42:14",
+            "price": ""
+        },
+        {
+            "id": "1796737684-53b522",
+            "title": "School shoes",
+            "type": "Swap",
+            "category": "School Wear",
+            "condition": "Good condition",
+            "description": "Looking to swap these school shoes for a size 7. Bought the wrong size 8, never worn and still in great condition.",
+            "quantity": "1",
+            "meetup_location": "SCC LIBRARY",
+            "image": "uploads\/listings\/listing-1796737684-0240a4f2.jpg",
+            "owner": "matt@gmail.com",
+            "status": "active",
+            "created_at": "2026-12-08 14:48:04",
+            "price": ""
+        },
+        {
+            "id": "1796738148-93e78e",
+            "title": "sphygmomanometer",
+            "type": "Sell",
+            "category": "School & Lab Supplies",
+            "condition": "Good condition",
+            "description": "Selling my manual sphygmomanometer . Still accurate, holds air well, and has no leaks—great for nursing or allied health students",
+            "quantity": "1",
+            "meetup_location": "SCC MAIN GATE",
+            "image": "uploads\/listings\/listing-1796738148-ff5af81f.jpg",
+            "owner": "chukakoy@gmail.com",
+            "status": "active",
+            "created_at": "2026-12-08 14:55:48",
+            "price": "700"
+        },
+        {
+            "id": "1796738399-c919aa",
+            "title": "Calculator",
+            "type": "Swap",
+            "category": "Electronics & Gadgets",
+            "condition": "Good condition",
+            "description": "Swapping my calculator since I don't need it anymore. Fully functional and in good condition—let me know what you'd like to trade!",
+            "quantity": "1",
+            "meetup_location": "SCC MAIN GATE",
+            "image": "uploads\/listings\/listing-1796738399-fb8e2b02.jpg",
+            "owner": "cherry@gmail.com",
+            "status": "active",
+            "created_at": "2026-12-08 14:59:59",
+            "price": ""
+        },
+        {
+            "id": "1796738751-bec8b9",
+            "title": "PE PANTS",
+            "type": "Free",
+            "category": "School Wear",
+            "condition": "Good condition",
+            "description": "Putting these Medium PE pants up for reuse since I'm moving up to 3rd year and won't need them anymore. They are in rough condition with a stretched waistband garter, so they're best as a backup pair or if you don't mind replacing the garter.",
+            "quantity": "1",
+            "meetup_location": "ANNEX BUILDING",
+            "image": "uploads\/listings\/listing-1796738751-5ff6c239.jpg",
+            "owner": "cherry@gmail.com",
+            "status": "active",
+            "created_at": "2026-12-08 15:05:51",
+            "price": ""
         }
     ],
     "users": [
@@ -102,7 +129,7 @@
             "role": "admin",
             "status": "active",
             "id_number": "SCC-00-00000001",
-            "profile_image": ""
+            "profile_image": "uploads\/profiles\/profile-admin-campus-test-1796215829-0b987013.jpg"
         },
         {
             "name": "Paul",
@@ -117,7 +144,7 @@
             "name": "bubba123",
             "id_number": "SCC-24-12321356",
             "email": "bubbasansa@gmail.com",
-            "password": "$2y$10$nTQo6LFuBpRI05K\/Ou8YJOE01lTZuPojp86e9iMEUlMjkXjCwnq3q",
+            "password": "$2y$10$41T8X0kDSMH5bqDuhHHh1OxyQKAEgCRbNqzrIDWHrCx4Wxe.ovFyu",
             "role": "user",
             "status": "active",
             "profile_image": ""
@@ -126,7 +153,52 @@
             "name": "bossing",
             "id_number": "SCC-24-23211234",
             "email": "bossing@gmail.com",
-            "password": "$2y$10$tmTNJd1uDOMuwyH958Z.iunzAOyHDFbfHQS0ShMQOjcH1rAXOM1JC",
+            "password": "$2y$10$zuCsoOKgl4DDyF1L\/.3nKuL6C0yjHX3p1y.7ss7BzGmImYF2fOQIe",
+            "role": "user",
+            "status": "active",
+            "profile_image": ""
+        },
+        {
+            "name": "Patrick Jacob G. Kigwa",
+            "id_number": "SCC-24-22344534",
+            "email": "patrick@gmail.com",
+            "password": "$2y$10$wEWg3TL9jUMr1qbfClYQruffpbrrzYmtg4SaUqYzfHdAz.YGAKY1e",
+            "role": "user",
+            "status": "active",
+            "profile_image": ""
+        },
+        {
+            "name": "Mark Joseph",
+            "id_number": "SCC-24-55995442",
+            "email": "mark@gmail.com",
+            "password": "$2y$10$KOH4WMyisdbL61Pkt1k\/0O\/sRaNBQidAil2C5dD8w.iXa37Y9kw9W",
+            "role": "user",
+            "status": "active",
+            "profile_image": ""
+        },
+        {
+            "name": "matt ken",
+            "id_number": "SCC-24-39992234",
+            "email": "matt@gmail.com",
+            "password": "$2y$10$VWlCFmUwcMehdt2swpG9nuojicR8tZAyZELCTygxiKbTPjlu8oc0O",
+            "role": "user",
+            "status": "active",
+            "profile_image": ""
+        },
+        {
+            "name": "chukakoy",
+            "id_number": "SCC-24-69995443",
+            "email": "chukakoy@gmail.com",
+            "password": "$2y$10$70azaIEqAy4tYVvumdPb4.d62qT8jobpDaF0eO4QO2g2zTJltS2yG",
+            "role": "user",
+            "status": "active",
+            "profile_image": ""
+        },
+        {
+            "name": "cherry blossom",
+            "id_number": "SCC-24-99977734",
+            "email": "cherry@gmail.com",
+            "password": "$2y$10$zbP1SScH7cqkh0WUvxUZpO5fY1JUNfnS5pdDpuePoZCvI6GGwEuSi",
             "role": "user",
             "status": "active",
             "profile_image": ""
@@ -335,6 +407,363 @@
             "action": "user_login",
             "target": "admin@campus.test",
             "details": "User signed in"
+        },
+        {
+            "time": "2026-11-26 02:30:49",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-11-29 09:57:42",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-02 13:35:37",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-02 13:42:17",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-02 13:50:29",
+            "actor": "admin@campus.test",
+            "action": "profile_updated",
+            "target": "admin@campus.test",
+            "details": "User updated profile"
+        },
+        {
+            "time": "2026-12-08 13:54:06",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:13:40",
+            "actor": "admin@campus.test",
+            "action": "listing_deleted",
+            "target": "1",
+            "details": "Deleted listing: College Algebra reviewer set"
+        },
+        {
+            "time": "2026-12-08 14:13:41",
+            "actor": "admin@campus.test",
+            "action": "listing_deleted",
+            "target": "2",
+            "details": "Deleted listing: Scientific calculator"
+        },
+        {
+            "time": "2026-12-08 14:13:42",
+            "actor": "admin@campus.test",
+            "action": "listing_deleted",
+            "target": "3",
+            "details": "Deleted listing: Yellow pad, intermediate pad & ballpens"
+        },
+        {
+            "time": "2026-12-08 14:13:43",
+            "actor": "admin@campus.test",
+            "action": "listing_deleted",
+            "target": "4",
+            "details": "Deleted listing: PE shirt and jogging pants, size M"
+        },
+        {
+            "time": "2026-12-08 14:13:44",
+            "actor": "admin@campus.test",
+            "action": "listing_deleted",
+            "target": "5",
+            "details": "Deleted listing: Foldable payong"
+        },
+        {
+            "time": "2026-12-08 14:13:45",
+            "actor": "admin@campus.test",
+            "action": "listing_deleted",
+            "target": "6",
+            "details": "Deleted listing: Baunan set with utensils"
+        },
+        {
+            "time": "2026-12-08 14:13:46",
+            "actor": "admin@campus.test",
+            "action": "listing_deleted",
+            "target": "1795303651",
+            "details": "Deleted listing: Study desk lamp (LED)"
+        },
+        {
+            "time": "2026-12-08 14:17:01",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:17:18",
+            "actor": "admin@campus.test",
+            "action": "user_password_reset",
+            "target": "bubbasansa@gmail.com",
+            "details": "Admin generated a temporary password for bubbasansa@gmail.com"
+        },
+        {
+            "time": "2026-12-08 14:17:40",
+            "actor": "bossing@gmail.com",
+            "action": "user_login",
+            "target": "bossing@gmail.com",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:21:11",
+            "actor": "bossing@gmail.com",
+            "action": "listing_created",
+            "target": "1796736071-32f4f5",
+            "details": "Listing published: PE Shirt"
+        },
+        {
+            "time": "2026-12-08 14:22:28",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:22:35",
+            "actor": "admin@campus.test",
+            "action": "user_password_reset",
+            "target": "bossing@gmail.com",
+            "details": "Admin generated a temporary password for bossing@gmail.com"
+        },
+        {
+            "time": "2026-12-08 14:22:59",
+            "actor": "admin@campus.test",
+            "action": "user_password_reset",
+            "target": "bubbasansa@gmail.com",
+            "details": "Admin generated a temporary password for bubbasansa@gmail.com"
+        },
+        {
+            "time": "2026-12-08 14:23:42",
+            "actor": "bubbasansa@gmail.com",
+            "action": "user_login",
+            "target": "bubbasansa@gmail.com",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:24:39",
+            "actor": "bubbasansa@gmail.com",
+            "action": "listing_created",
+            "target": "1796736279-14f686",
+            "details": "Listing published: RJ45"
+        },
+        {
+            "time": "2026-12-08 14:33:37",
+            "actor": "system",
+            "action": "user_registration_pending",
+            "target": "patrick@gmail.com",
+            "details": "New registration pending approval"
+        },
+        {
+            "time": "2026-12-08 14:33:43",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:33:57",
+            "actor": "admin@campus.test",
+            "action": "user_approved",
+            "target": "patrick@gmail.com",
+            "details": "Approved registration for patrick@gmail.com"
+        },
+        {
+            "time": "2026-12-08 14:34:26",
+            "actor": "patrick@gmail.com",
+            "action": "user_login",
+            "target": "patrick@gmail.com",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:37:28",
+            "actor": "patrick@gmail.com",
+            "action": "listing_created",
+            "target": "1796737048-3a2541",
+            "details": "Listing published: Pulse Oximeter"
+        },
+        {
+            "time": "2026-12-08 14:40:00",
+            "actor": "system",
+            "action": "user_registration_pending",
+            "target": "mark@gmail.com",
+            "details": "New registration pending approval"
+        },
+        {
+            "time": "2026-12-08 14:40:05",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:40:51",
+            "actor": "admin@campus.test",
+            "action": "user_approved",
+            "target": "mark@gmail.com",
+            "details": "Approved registration for mark@gmail.com"
+        },
+        {
+            "time": "2026-12-08 14:41:00",
+            "actor": "mark@gmail.com",
+            "action": "user_login",
+            "target": "mark@gmail.com",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:42:14",
+            "actor": "mark@gmail.com",
+            "action": "listing_created",
+            "target": "1796737334-8c18a9",
+            "details": "Listing published: stethoscope"
+        },
+        {
+            "time": "2026-12-08 14:44:58",
+            "actor": "system",
+            "action": "user_registration_pending",
+            "target": "matt@gmail.com",
+            "details": "New registration pending approval"
+        },
+        {
+            "time": "2026-12-08 14:45:05",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:45:08",
+            "actor": "admin@campus.test",
+            "action": "user_approved",
+            "target": "matt@gmail.com",
+            "details": "Approved registration for matt@gmail.com"
+        },
+        {
+            "time": "2026-12-08 14:45:41",
+            "actor": "matt@gmail.com",
+            "action": "user_login",
+            "target": "matt@gmail.com",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:48:04",
+            "actor": "matt@gmail.com",
+            "action": "listing_created",
+            "target": "1796737684-53b522",
+            "details": "Listing published: School shoes"
+        },
+        {
+            "time": "2026-12-08 14:48:42",
+            "actor": "matt@gmail.com",
+            "action": "listing_updated_owner",
+            "target": "1796737684-53b522",
+            "details": "Owner updated listing: School shoes"
+        },
+        {
+            "time": "2026-12-08 14:52:03",
+            "actor": "system",
+            "action": "user_registration_pending",
+            "target": "chukakoy@gmail.com",
+            "details": "New registration pending approval"
+        },
+        {
+            "time": "2026-12-08 14:52:10",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:52:15",
+            "actor": "admin@campus.test",
+            "action": "user_approved",
+            "target": "chukakoy@gmail.com",
+            "details": "Approved registration for chukakoy@gmail.com"
+        },
+        {
+            "time": "2026-12-08 14:52:55",
+            "actor": "chukakoy@gmail.com",
+            "action": "user_login",
+            "target": "chukakoy@gmail.com",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:55:48",
+            "actor": "chukakoy@gmail.com",
+            "action": "listing_created",
+            "target": "1796738148-93e78e",
+            "details": "Listing published: sphygmomanometer"
+        },
+        {
+            "time": "2026-12-08 14:58:26",
+            "actor": "system",
+            "action": "user_registration_pending",
+            "target": "cherry@gmail.com",
+            "details": "New registration pending approval"
+        },
+        {
+            "time": "2026-12-08 14:58:42",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:58:55",
+            "actor": "admin@campus.test",
+            "action": "user_approved",
+            "target": "cherry@gmail.com",
+            "details": "Approved registration for cherry@gmail.com"
+        },
+        {
+            "time": "2026-12-08 14:59:12",
+            "actor": "cherry@gmail.com",
+            "action": "user_login",
+            "target": "cherry@gmail.com",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 14:59:59",
+            "actor": "cherry@gmail.com",
+            "action": "listing_created",
+            "target": "1796738399-c919aa",
+            "details": "Listing published: Calculator"
+        },
+        {
+            "time": "2026-12-08 15:05:51",
+            "actor": "cherry@gmail.com",
+            "action": "listing_pending",
+            "target": "1796738751-bec8b9",
+            "details": "Listing submitted for admin approval: PE PANTS"
+        },
+        {
+            "time": "2026-12-08 15:06:02",
+            "actor": "admin@campus.test",
+            "action": "user_login",
+            "target": "admin@campus.test",
+            "details": "User signed in"
+        },
+        {
+            "time": "2026-12-08 15:06:21",
+            "actor": "admin@campus.test",
+            "action": "listing_approved",
+            "target": "1796738751-bec8b9",
+            "details": "Approved listing: PE PANTS"
         }
     ],
     "requests": [
@@ -406,6 +835,15 @@
             "link": "\/listing.php?id=1795303651",
             "is_read": false,
             "created_at": "2026-11-22 00:40:18"
+        },
+        {
+            "id": "1796738781-6e3e8e",
+            "user_email": "cherry@gmail.com",
+            "type": "listing_approved",
+            "message": "Your listing \"PE PANTS\" was approved and is now live on Browse.",
+            "link": "\/listing.php?id=1796738751-bec8b9",
+            "is_read": false,
+            "created_at": "2026-12-08 15:06:21"
         }
     ]
 }

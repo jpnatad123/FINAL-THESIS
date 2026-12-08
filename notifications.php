@@ -7,35 +7,31 @@ $currentEmail = strtolower(currentUser()['email'] ?? '');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $action = $_POST['action'] ?? '';
-    $data = loadData();
     if ($action === 'mark_all_read') {
-        foreach ($data['notifications'] as &$n) {
-            if (strtolower($n['user_email'] ?? '') === $currentEmail) {
-                $n['is_read'] = true;
+        mutateData(function (&$data) use ($currentEmail) {
+            foreach ($data['notifications'] as &$n) {
+                if (strtolower($n['user_email'] ?? '') === $currentEmail) {
+                    $n['is_read'] = true;
+                }
             }
-        }
-        unset($n);
-        saveData($data);
+            unset($n);
+        });
         redirect('/notifications.php?msg=All+notifications+marked+as+read');
     }
     if ($action === 'mark_read' || $action === 'open') {
         $nid = (string)($_POST['id'] ?? '');
-        $targetLink = '';
-        foreach ($data['notifications'] as &$n) {
-            if ((string)($n['id'] ?? '') === $nid && strtolower($n['user_email'] ?? '') === $currentEmail) {
-                $n['is_read'] = true;
-                $targetLink = $n['link'] ?? '';
-                break;
+        $targetLink = mutateData(function (&$data) use ($nid, $currentEmail) {
+            foreach ($data['notifications'] as &$n) {
+                if ((string)($n['id'] ?? '') === $nid && strtolower($n['user_email'] ?? '') === $currentEmail) {
+                    $n['is_read'] = true;
+                    return (string)($n['link'] ?? '');
+                }
             }
-        }
-        unset($n);
-        saveData($data);
-        if ($action === 'open' && $targetLink !== '') {
-            if (preg_match('#^https?://#i', $targetLink)) {
-                header('Location: ' . $targetLink);
-            } else {
-                header('Location: ' . BASE_URL . $targetLink);
-            }
+            unset($n);
+            return ['__save' => false, 'result' => ''];
+        });
+        if ($action === 'open' && isSafeRedirectPath($targetLink)) {
+            header('Location: ' . BASE_URL . $targetLink);
             exit;
         }
         redirect('/notifications.php');
